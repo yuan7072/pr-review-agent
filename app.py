@@ -4,11 +4,12 @@ from __future__ import annotations
 import streamlit as st
 
 import core
+import static_checks
 
 st.set_page_config(page_title="Java PR Review Agent", page_icon="🔎", layout="wide")
 
 st.title("Java PR Review Agent")
-st.caption("Day 3：diff 解析 + 上下文读取 + BM25 规则检索；Day 5 才接 LLM 评审。")
+st.caption("Day 4：diff 解析 + 上下文读取 + BM25 规则检索 + 静态扫描；Day 5 才接 LLM 评审。")
 
 manifest = core.load_manifest()
 
@@ -19,11 +20,11 @@ with st.sidebar:
         st.write(f"**{key}**：{value}")
     st.divider()
     st.header("当前阶段")
-    st.write("Day 3：上下文/规则检索")
-    st.write("接下来：Day 4 静态检查 → Day 5 LLM 评审")
+    st.write("Day 4：静态检查")
+    st.write("接下来：Day 5 LLM 评审 → Day 6 合并/去重/排序")
 
 st.info(
-    "当前已完成 diff 解析、规则检索和上下文读取；还没有调用模型，也不会假装已经完成评审。"
+    "当前已完成 diff 解析、规则检索、上下文读取和静态规则扫描；还没有调用模型，也不会假装已经完成评审。"
 )
 
 labels = [core.fixture_label(item) for item in manifest]
@@ -137,6 +138,41 @@ else:
             "related_files": [rel["path"] for rel in context["related"]],
             "llm_called": False,
         })
+
+    st.divider()
+    st.header("Day 4：静态检查（Python 规则扫描兜底）")
+    findings = static_checks.run_static_checks(files)
+    status = static_checks.tool_status()
+    st.caption(
+        f"引擎：{status['engine']} ｜ Maven：{status['maven']} ｜ "
+        f"Checkstyle：{status['checkstyle']} ｜ SpotBugs：{status['spotbugs']} ｜ LLM：未调用"
+    )
+
+    if findings:
+        st.dataframe(
+            [
+                {
+                    "规则": f["rule"],
+                    "行号": f["line"],
+                    "级别": f["severity"],
+                    "消息": f["message"],
+                    "证据": f["evidence"],
+                    "来源": f["source"],
+                }
+                for f in findings
+            ],
+            use_container_width=True,
+            hide_index=True,
+        )
+    else:
+        st.success("没有命中静态规则（干净样例，或当前规则未覆盖）。")
+
+    with st.expander("工具状态 / 说明"):
+        st.json(status)
+        st.caption(
+            "当前先用 Python 规则扫描兜底；Checkstyle/SpotBugs 后续经 Maven 接入。"
+            "静态结果只作为证据之一，最终评审意见在 Day 5 由 LLM 结合上下文生成。"
+        )
 
 st.divider()
 st.caption(
