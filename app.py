@@ -8,7 +8,7 @@ import core
 st.set_page_config(page_title="Java PR Review Agent", page_icon="🔎", layout="wide")
 
 st.title("Java PR Review Agent")
-st.caption("Day 2：已经能把样例 diff 解析成变更文件、hunk（差异片段）和新增行号；Day 5 才接 LLM 评审。")
+st.caption("Day 3：diff 解析 + 上下文读取 + BM25 规则检索；Day 5 才接 LLM 评审。")
 
 manifest = core.load_manifest()
 
@@ -19,11 +19,11 @@ with st.sidebar:
         st.write(f"**{key}**：{value}")
     st.divider()
     st.header("当前阶段")
-    st.write("Day 2：diff 解析")
-    st.write("接下来：Day 3 上下文/规则检索 → Day 4 静态检查 → Day 5 LLM 评审")
+    st.write("Day 3：上下文/规则检索")
+    st.write("接下来：Day 4 静态检查 → Day 5 LLM 评审")
 
 st.info(
-    "这个页面现在只读取并解析 fixtures 里的样例 diff：不会调用模型，也不会假装已经完成评审。"
+    "当前已完成 diff 解析、规则检索和上下文读取；还没有调用模型，也不会假装已经完成评审。"
 )
 
 labels = [core.fixture_label(item) for item in manifest]
@@ -90,6 +90,53 @@ else:
     with st.expander("开发阶段：这条样例的预期问题"):
         st.write(item["expected"])
         st.caption("评测时会隐藏；现在只是为了让你理解样例。")
+
+    st.divider()
+    st.header("Day 3：上下文与规则检索")
+    query = core.build_query(item, files)
+    hits = core.retrieve_rules(query, k=3)
+    context = core.read_context(files[0]["path"], patch)
+
+    st.write("**检索查询（由标题 + 变更文件 + 增删行生成）**")
+    st.code(query, language="text")
+
+    rule_tab, context_tab, trace_tab = st.tabs(["规则命中", "上下文", "Trace"])
+
+    with rule_tab:
+        if hits:
+            st.dataframe(
+                [
+                    {"排名": i, "规则": h["id"], "标题": h["title"], "分数": h["score"]}
+                    for i, h in enumerate(hits, start=1)
+                ],
+                use_container_width=True,
+                hide_index=True,
+            )
+            for h in hits:
+                with st.expander(f"{h['id']} · {h['title']}"):
+                    st.markdown(h["content"])
+        else:
+            st.info("没有检索到规则。")
+
+    with context_tab:
+        st.write(f"**当前文件**：`{context['current']['path']}`")
+        st.code(context["current"]["content"], language="java")
+        if context["related"]:
+            st.write("**相关文件**（当前文件引用的类）：")
+            for rel in context["related"]:
+                with st.expander(f"{rel['path']}（{rel['reason']}）"):
+                    st.code(rel["content"], language="java")
+        else:
+            st.info("没有找到当前文件直接引用的相关类。")
+
+    with trace_tab:
+        st.json({
+            "query": query,
+            "rules": [{"id": h["id"], "score": h["score"]} for h in hits],
+            "current_file": context["current"]["path"],
+            "related_files": [rel["path"] for rel in context["related"]],
+            "llm_called": False,
+        })
 
 st.divider()
 st.caption(

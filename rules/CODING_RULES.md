@@ -20,6 +20,8 @@
 
 ## R04 SQL 注入（严重级别：high，类别：security）
 
+关键词：SQL 注入、SQL injection、SQL 字符串拼接、Jdbc、user_id、userId、PreparedStatement、占位符、拼接用户输入。
+
 禁止把用户输入拼进 SQL 字符串。  
 必须使用 `PreparedStatement` 参数占位符（`?`）或等价的安全查询构造器；动态表名/列名要走白名单。
 

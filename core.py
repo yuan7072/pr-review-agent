@@ -10,6 +10,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 FIXTURES = ROOT / "fixtures"
+REPO_ROOT = ROOT / "sample_repo"
+JAVA_ROOT = REPO_ROOT / "src" / "main" / "java"
+RULES_PATH = ROOT / "rules" / "CODING_RULES.md"
 
 
 def load_env_file() -> None:
@@ -166,6 +169,119 @@ def patch_summary(files: list[dict]) -> dict:
         "hunks": sum(len(f["hunks"]) for f in files),
         "added": sum(len(f["added"]) for f in files),
         "removed": sum(len(f["removed"]) for f in files),
+    }
+
+
+# ---------------------------------------------------------------------------
+# BM25 rule retrieval (stdlib only)
+# ---------------------------------------------------------------------------
+def tokenize(text: str) -> list[str]:
+    text = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text)
+    text = re.sub(r"[_\-]", " ", text).lower()
+    words = re.findall(r"[a-z0-9]+", text)
+    cjk = re.findall(r"[\u4e00-\u9fff]", text)
+    bigrams = [cjk[i] + cjk[i + 1] for i in range(len(cjk) - 1)]
+    return words + cjk + bigrams
+
+
+class BM25:
+    def __init__(self, docs: list[dict], k1: float = 1.5, b: float = 0.75):
+        self.docs = docs
+        self.k1 = k1
+        self.b = b
+        self.tokens = [tokenize(d["content"]) for d in docs]
+        self.avgdl = sum(len(t) for t in self.tokens) / max(1, len(self.tokens))
+        self.df: dict[str, int] = {}
+        for toks in self.tokens:
+            for term in set(toks):
+                self.df[term] = self.df.get(term, 0) + 1
+        self.n = len(docs)
+
+    def _idf(self, term: str) -> float:
+        freq = self.df.get(term, 0)
+        return 0.0 if freq == 0 else (self.n - freq + 0.5) / (freq + 0.5) + 1.0
+
+    def search(self, query: str, k: int = 3) -> list[tuple[float, dict]]:
+        q = tokenize(query)
+        scored: list[tuple[float, dict]] = []
+        for doc, toks in zip(self.docs, self.tokens):
+            tf: dict[str, int] = {}
+            for term in toks:
+                tf[term] = tf.get(term, 0) + 1
+            dl = len(toks)
+            score = 0.0
+            for term in q:
+                if term not in tf:
+                    continue
+                denom = tf[term] + self.k1 * (1 - self.b + self.b * dl / max(1, self.avgdl))
+                score += self._idf(term) * tf[term] * (self.k1 + 1) / max(1e-9, denom)
+            if score > 0:
+                scored.append((score, doc))
+        scored.sort(key=lambda item: item[0], reverse=True)
+        return scored[:k]
+
+
+def load_rules() -> list[dict]:
+    text = RULES_PATH.read_text(encoding="utf-8")
+    blocks = re.split(r"(?m)^## ", text)[1:]
+    docs: list[dict] = []
+    for block in blocks:
+        first, _, body = block.partition("\n")
+        first = first.strip()
+        m = re.match(r"(R\d+)\s+(.*)", first)
+        rule_id = m.group(1) if m else first[:4]
+        title = first
+        docs.append({"id": rule_id, "title": title, "content": block.strip()})
+    return docs
+
+
+def retrieve_rules(query: str, k: int = 3) -> list[dict]:
+    docs = load_rules()
+    bm25 = BM25(docs)
+    hits = []
+    for score, doc in bm25.search(query, k=k):
+        hits.append({**doc, "score": round(score, 3)})
+    return hits
+
+
+def build_query(item: dict, files: list[dict]) -> str:
+    parts = [item["title"]]
+    for file in files:
+        parts.append(file["path"])
+        parts.extend(row["text"] for row in file["added"])
+        parts.extend(row["text"] for row in file["removed"])
+    return "\n".join(parts)
+
+
+# ---------------------------------------------------------------------------
+# Context reading
+# ---------------------------------------------------------------------------
+def read_context(file_path: str, patch: str, limit: int = 3) -> dict:
+    current_file = REPO_ROOT / file_path
+    current_content = current_file.read_text(encoding="utf-8")
+    current_stem = Path(file_path).stem
+
+    # Capitals in the current file, intersected with classes that exist in sample_repo.
+    repo_files = sorted(JAVA_ROOT.rglob("*.java"))
+    stems = {p.stem: p for p in repo_files}
+    referenced = set(re.findall(r"\b[A-Z][A-Za-z0-9_]{2,}\b", current_content)) - {current_stem}
+    related_stems = [stem for stem in sorted(referenced) if stem in stems and stem != current_stem]
+
+    related = []
+    for stem in related_stems[:limit]:
+        path = stems[stem]
+        related.append({
+            "path": str(path.relative_to(REPO_ROOT)).replace("\\", "/"),
+            "reason": f"当前文件引用了 {stem}",
+            "content": path.read_text(encoding="utf-8"),
+        })
+
+    return {
+        "current": {
+            "path": file_path,
+            "content": current_content,
+        },
+        "related": related,
     }
 
 
