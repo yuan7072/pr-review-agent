@@ -5,16 +5,17 @@
 
 ## 当前状态
 
-- 阶段：**Day 0 已完成**（环境、目录、样例 Java 仓库、15 条 diff 样例、规范文档）。
-- 下一步：**Day 1**，搭最小 Streamlit 页面并接通 LLM / 无 Key 降级。
+- 阶段：**Day 1 最小页面已完成**：可以浏览 `fixtures/` 的 15 个样例，查看原始 diff。
+- 下一步：**Day 2**，解析 diff 为变更文件、hunk 和新增行号；Day 5 再接 LLM 评审。
 
 ## 环境
 
 - Python 3.13.13（已创建 `.venv`）
 - Streamlit 1.69.0（已安装到 `.venv`）
 - git 2.28
-- JDK 11（`javac` 可用）
-- Maven / Checkstyle / SpotBugs：当前未安装；Day 4 先用 Python 规则扫描兜底，接口保留。
+- JDK 11（`D:\Java\JDK`）和 JDK 17（`D:\Java17\JDK`）都可用
+- Maven 3.9.6：`D:\Maven\apache-maven-3.9.6-bin\apache-maven-3.9.6\bin\mvn.cmd`（未加入 PATH，工具用绝对路径）
+- Checkstyle / SpotBugs：当前未安装；Day 4 先用 Python 规则扫描兜底，接口保留，后续可经 Maven 接入。
 - LLM Key：当前未配置；`.env.example` 已准备，真实 Key 只放 `.env`，不要提交。
 
 ## 目录
@@ -22,8 +23,8 @@
 ```text
 pr-review-agent/
   .venv/                    # 本地虚拟环境（不提交）
-  app.py                    # Day 1 开始写
-  core.py                   # Day 1 开始写
+  app.py                    # Day 1：样例浏览页面
+  core.py                   # Day 1：环境/样例读取 helper
   rules/
     CODING_RULES.md         # 团队规范（后续 BM25 检索语料）
   sample_repo/              # 干净的 Java 示例仓库（9 个类）
@@ -41,12 +42,26 @@ pr-review-agent/
 
 ## 快速开始
 
+打开 PowerShell，进入项目后启动页面：
+
 ```powershell
 cd E:\PythonProjects\pr-review-agent
-.\.venv\Scripts\python.exe tools\check_env.py
+.\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-当前还没有可启动的页面；Day 1 会创建 `app.py` 和 `core.py`。
+浏览器打开：<http://localhost:8501>
+
+页面里会看到：
+
+- 左侧环境信息（Python、Java、Maven、LLM Key 是否配置）；
+- 15 个样例的下拉框；
+- 每个样例的原始 diff、变更文件、预期问题（开发阶段可展开）。
+
+也可以单独跑环境自检：
+
+```powershell
+.\.venv\Scripts\python.exe tools\check_env.py
+```
 
 ## 样例数据
 

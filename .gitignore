@@ -6,3 +6,5 @@ __pycache__/
 .pytest_cache/
 sample_repo/out/
 eval/results/
+streamlit.log
+streamlit.err

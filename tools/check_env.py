@@ -12,12 +12,36 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def which(name: str) -> str:
-    return shutil.which(name) or "NOT FOUND"
+    return shutil.which(name) or ""
 
 
-def version(cmd: list[str]) -> str:
+def find_maven() -> str:
+    if which("mvn"):
+        return which("mvn")
+    candidates = [
+        Path(r"D:\Maven\apache-maven-3.9.6-bin\apache-maven-3.9.6\bin\mvn.cmd"),
+        Path(r"D:\Maven\apache-maven-3.9.6\bin\mvn.cmd"),
+    ]
+    for path in candidates:
+        if path.exists():
+            return str(path)
+    return ""
+
+
+def find_java(version_hint: str) -> str:
+    candidates = {
+        "11": [Path(r"D:\Java\JDK\bin\java.exe")],
+        "17": [Path(r"D:\Java17\JDK\bin\java.exe")],
+    }.get(version_hint, [])
+    for path in candidates:
+        if path.exists():
+            return str(path)
+    return ""
+
+
+def version(cmd: list[str], env: dict | None = None) -> str:
     try:
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=20, env=env)
         text = (result.stdout or result.stderr or "").strip().splitlines()
         return text[0] if text else "unknown"
     except Exception as exc:  # noqa: BLE001
@@ -28,11 +52,26 @@ def main() -> None:
     print("== Python ==")
     print(sys.version.split()[0], sys.executable)
     print("streamlit installed:", importlib.util.find_spec("streamlit") is not None)
-    print("== Tools ==")
-    for name in ["git", "java", "javac", "mvn", "checkstyle", "spotbugs"]:
-        print(f"{name}: {which(name)}")
-    print("git:", version(["git", "--version"]))
-    print("javac:", version(["javac", "-version"]))
+    print("== Git ==")
+    print("git:", which("git") or "NOT FOUND")
+    print(version(["git", "--version"]))
+    print("== Java ==")
+    print("java on PATH:", which("java") or "NOT FOUND")
+    print("javac on PATH:", which("javac") or "NOT FOUND")
+    print("java -version:", version(["java", "-version"]))
+    print("javac -version:", version(["javac", "-version"]))
+    java11 = find_java("11")
+    java17 = find_java("17")
+    print("JDK 11:", java11 or "NOT FOUND")
+    print("JDK 17:", java17 or "NOT FOUND")
+    print("== Maven ==")
+    mvn = find_maven()
+    print("mvn:", mvn or "NOT FOUND")
+    if mvn:
+        env = os.environ.copy()
+        if java17:
+            env["JAVA_HOME"] = str(Path(java17).parent.parent)
+        print("maven version:", version([mvn, "-version"], env=env))
     print("== LLM env (bool only) ==")
     for name in ["LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL", "OPENAI_API_KEY"]:
         print(f"{name}: {'set' if os.getenv(name) else 'not set'}")
