@@ -1,0 +1,14 @@
+diff --git a/src/main/java/com/example/review/OrderService.java b/src/main/java/com/example/review/OrderService.java
+index 032ccb8..552214a 100644
+--- a/src/main/java/com/example/review/OrderService.java
++++ b/src/main/java/com/example/review/OrderService.java
+@@ -11,9 +11,6 @@ public class OrderService {
+ 
+     public Order cancelOrder(String orderId) {
+         Order order = repository.findById(orderId);
+-        if (order == null) {
+-            return null;
+-        }
+         if (OrderStatus.CANCELLED.equals(order.getStatus())) {
+             return order;
+         }

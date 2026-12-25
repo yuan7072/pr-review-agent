@@ -1,0 +1,13 @@
+diff --git a/src/main/java/com/example/review/OrderService.java b/src/main/java/com/example/review/OrderService.java
+index 032ccb8..7feeb00 100644
+--- a/src/main/java/com/example/review/OrderService.java
++++ b/src/main/java/com/example/review/OrderService.java
+@@ -6,7 +6,7 @@ public class OrderService {
+     private final OrderRepository repository;
+ 
+     public OrderService(OrderRepository repository) {
+-        this.repository = repository;
++        this.repository = java.util.Objects.requireNonNull(repository, "repository");
+     }
+ 
+     public Order cancelOrder(String orderId) {

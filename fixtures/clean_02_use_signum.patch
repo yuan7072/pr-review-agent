@@ -1,0 +1,13 @@
+diff --git a/src/main/java/com/example/review/DiscountCalculator.java b/src/main/java/com/example/review/DiscountCalculator.java
+index 13ce13e..e9cf9f3 100644
+--- a/src/main/java/com/example/review/DiscountCalculator.java
++++ b/src/main/java/com/example/review/DiscountCalculator.java
+@@ -4,7 +4,7 @@ import java.math.BigDecimal;
+ 
+ public class DiscountCalculator {
+     public BigDecimal calculate(BigDecimal amount, int level) {
+-        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
++        if (amount == null || amount.signum() <= 0) {
+             return BigDecimal.ZERO;
+         }
+         if (level >= 3 && amount.compareTo(new BigDecimal("100")) >= 0) {

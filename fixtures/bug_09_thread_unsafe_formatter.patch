@@ -1,0 +1,17 @@
+diff --git a/src/main/java/com/example/review/DateUtils.java b/src/main/java/com/example/review/DateUtils.java
+index 1fa84b1..6c2534e 100644
+--- a/src/main/java/com/example/review/DateUtils.java
++++ b/src/main/java/com/example/review/DateUtils.java
+@@ -4,9 +4,10 @@ import java.time.LocalDate;
+ import java.time.format.DateTimeFormatter;
+ 
+ public class DateUtils {
+-    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
++    private static final java.text.SimpleDateFormat FORMATTER =
++            new java.text.SimpleDateFormat("yyyy-MM-dd");
+ 
+     public static String format(LocalDate date) {
+-        return FORMATTER.format(date);
++        return FORMATTER.format(java.sql.Date.valueOf(date));
+     }
+ }

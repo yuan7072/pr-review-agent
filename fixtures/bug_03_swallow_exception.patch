@@ -1,0 +1,12 @@
+diff --git a/src/main/java/com/example/review/PaymentService.java b/src/main/java/com/example/review/PaymentService.java
+index 7ae604b..02b7975 100644
+--- a/src/main/java/com/example/review/PaymentService.java
++++ b/src/main/java/com/example/review/PaymentService.java
+@@ -7,7 +7,7 @@ public class PaymentService {
+         try {
+             processRefund(order);
+         } catch (Exception e) {
+-            throw new IllegalStateException("refund failed", e);
++            // ignore
+         }
+     }

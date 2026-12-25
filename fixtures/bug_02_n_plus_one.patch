@@ -1,0 +1,16 @@
+diff --git a/src/main/java/com/example/review/OrderService.java b/src/main/java/com/example/review/OrderService.java
+index 032ccb8..6a12a0d 100644
+--- a/src/main/java/com/example/review/OrderService.java
++++ b/src/main/java/com/example/review/OrderService.java
+@@ -22,6 +22,10 @@ public class OrderService {
+     }
+ 
+     public List<Order> listByUser(String userId) {
+-        return repository.findByUser(userId);
++        List<Order> orders = repository.findByUser(userId);
++        for (Order order : orders) {
++            repository.findById(order.getId());
++        }
++        return orders;
+     }
+ }

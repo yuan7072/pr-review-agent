@@ -1,0 +1,13 @@
+diff --git a/src/main/java/com/example/review/OrderService.java b/src/main/java/com/example/review/OrderService.java
+index 032ccb8..0c46be2 100644
+--- a/src/main/java/com/example/review/OrderService.java
++++ b/src/main/java/com/example/review/OrderService.java
+@@ -14,7 +14,7 @@ public class OrderService {
+         if (order == null) {
+             return null;
+         }
+-        if (OrderStatus.CANCELLED.equals(order.getStatus())) {
++        if (order.getStatus().equals(OrderStatus.CANCELLED)) {
+             return order;
+         }
+         order.setStatus(OrderStatus.CANCELLED);

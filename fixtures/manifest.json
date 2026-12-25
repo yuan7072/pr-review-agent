@@ -1,0 +1,107 @@
+[
+  {
+    "id": "bug_01_null_cancel",
+    "kind": "bug",
+    "title": "cancelOrder 缺少 null 检查",
+    "file": "OrderService.java",
+    "expected": "空指针风险：order 可能为 null"
+  },
+  {
+    "id": "bug_02_n_plus_one",
+    "kind": "bug",
+    "title": "listByUser 产生 N+1 查询",
+    "file": "OrderService.java",
+    "expected": "性能：逐条重复查询（N+1）"
+  },
+  {
+    "id": "bug_03_swallow_exception",
+    "kind": "bug",
+    "title": "refund 吞掉异常",
+    "file": "PaymentService.java",
+    "expected": "异常被静默吞掉，失败不可观测"
+  },
+  {
+    "id": "bug_04_hardcoded_key",
+    "kind": "bug",
+    "title": "支付密钥硬编码",
+    "file": "PaymentService.java",
+    "expected": "安全：密钥硬编码"
+  },
+  {
+    "id": "bug_05_resource_leak",
+    "kind": "bug",
+    "title": "readConfig 未关闭资源",
+    "file": "UserService.java",
+    "expected": "资源未关闭，可能泄漏"
+  },
+  {
+    "id": "bug_06_log_pii",
+    "kind": "bug",
+    "title": "日志泄露手机号",
+    "file": "UserService.java",
+    "expected": "日志中输出完整手机号（PII）"
+  },
+  {
+    "id": "bug_07_sql_injection",
+    "kind": "bug",
+    "title": "SQL 字符串拼接",
+    "file": "JdbcOrderRepository.java",
+    "expected": "SQL 注入：用户输入拼接到 SQL"
+  },
+  {
+    "id": "bug_08_boundary",
+    "kind": "bug",
+    "title": "满减边界条件错误",
+    "file": "DiscountCalculator.java",
+    "expected": "金额正好 100 时没有打折，边界错误"
+  },
+  {
+    "id": "bug_09_thread_unsafe_formatter",
+    "kind": "bug",
+    "title": "静态 SimpleDateFormat 线程不安全",
+    "file": "DateUtils.java",
+    "expected": "并发：共享 SimpleDateFormat 线程不安全"
+  },
+  {
+    "id": "bug_10_null_status",
+    "kind": "bug",
+    "title": "状态比较顺序导致 NPE",
+    "file": "OrderService.java",
+    "expected": "order.getStatus() 可能为 null，常量应放在前面"
+  },
+  {
+    "id": "clean_01_require_non_null",
+    "kind": "clean",
+    "title": "构造器补充 requireNonNull",
+    "file": "OrderService.java",
+    "expected": "无明确问题"
+  },
+  {
+    "id": "clean_02_use_signum",
+    "kind": "clean",
+    "title": "用 signum 简化金额判断",
+    "file": "DiscountCalculator.java",
+    "expected": "无明确问题"
+  },
+  {
+    "id": "clean_03_refund_guard",
+    "kind": "clean",
+    "title": "refund 显式参数校验",
+    "file": "PaymentService.java",
+    "expected": "无明确问题"
+  },
+  {
+    "id": "clean_04_nio_reader",
+    "kind": "clean",
+    "title": "使用 NIO 读取配置",
+    "file": "UserService.java",
+    "expected": "无明确问题"
+  },
+  {
+    "id": "clean_05_iso_formatter",
+    "kind": "clean",
+    "title": "使用 ISO 日期格式器",
+    "file": "DateUtils.java",
+    "expected": "无明确问题"
+  }
+]

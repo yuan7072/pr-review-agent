@@ -1,0 +1,14 @@
+diff --git a/src/main/java/com/example/review/PaymentService.java b/src/main/java/com/example/review/PaymentService.java
+index 7ae604b..a65e745 100644
+--- a/src/main/java/com/example/review/PaymentService.java
++++ b/src/main/java/com/example/review/PaymentService.java
+@@ -4,6 +4,9 @@ public class PaymentService {
+     private final String apiKey = System.getenv("PAYMENT_API_KEY");
+ 
+     public void refund(Order order) {
++        if (order == null) {
++            throw new IllegalArgumentException("order is null");
++        }
+         try {
+             processRefund(order);
+         } catch (Exception e) {
