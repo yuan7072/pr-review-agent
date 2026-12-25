@@ -5,8 +5,8 @@
 
 ## 当前状态
 
-- 阶段：**Day 1 最小页面已完成**：可以浏览 `fixtures/` 的 15 个样例，查看原始 diff。
-- 下一步：**Day 2**，解析 diff 为变更文件、hunk 和新增行号；Day 5 再接 LLM 评审。
+- 阶段：**Day 2 diff 解析已完成**：页面能把样例 diff 解析成变更文件、hunk（差异片段）、新增/删除行及新/旧行号。
+- 下一步：**Day 3**，读上下文与规则检索；Day 5 再接 LLM 评审。
 
 ## 环境
 
@@ -23,8 +23,10 @@
 ```text
 pr-review-agent/
   .venv/                    # 本地虚拟环境（不提交）
-  app.py                    # Day 1：样例浏览页面
-  core.py                   # Day 1：环境/样例读取 helper
+  app.py                    # Day 2：样例浏览 + diff 解析展示
+  core.py                   # Day 2：环境、样例读取、diff 解析
+  tests/
+    test_diff_parser.py     # diff 解析单测
   rules/
     CODING_RULES.md         # 团队规范（后续 BM25 检索语料）
   sample_repo/              # 干净的 Java 示例仓库（9 个类）
@@ -55,12 +57,15 @@ cd E:\PythonProjects\pr-review-agent
 
 - 左侧环境信息（Python、Java、Maven、LLM Key 是否配置）；
 - 15 个样例的下拉框；
-- 每个样例的原始 diff、变更文件、预期问题（开发阶段可展开）。
+- 4 个指标：变更文件 / hunk / 新增行 / 删除行；
+- 每个文件的 3 个 tab：新增行（带新行号）、Hunk 详情、原始 diff；
+- 预期问题（开发阶段可展开）。
 
-也可以单独跑环境自检：
+也可以单独跑环境自检和解析单测：
 
 ```powershell
 .\.venv\Scripts\python.exe tools\check_env.py
+.\.venv\Scripts\python.exe -m unittest discover -s tests -t . -v
 ```
 
 ## 样例数据
