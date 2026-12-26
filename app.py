@@ -1,16 +1,19 @@
 """Day 2 UI: parse a fixture diff into files, hunks and added-line numbers."""
 from __future__ import annotations
 
+import json
+
 import streamlit as st
 
 import core
+import draft_review
 import merge_review
 import static_checks
 
 st.set_page_config(page_title="Java PR Review Agent", page_icon="🔎", layout="wide")
 
 st.title("Java PR Review Agent")
-st.caption("Day 6：静态 + LLM 合并、去重、排序；Day 7 再做人工确认。")
+st.caption("Day 7：在合并结果上做人工确认（HITL），只生成草稿，不自动发布或改代码。")
 
 manifest = core.load_manifest()
 
@@ -21,11 +24,11 @@ with st.sidebar:
         st.write(f"**{key}**：{value}")
     st.divider()
     st.header("当前阶段")
-    st.write("Day 6：合并/去重/排序")
-    st.write("接下来：Day 7 HITL 人工确认 → Day 8 失败处理")
+    st.write("Day 7：人工确认（HITL）")
+    st.write("接下来：Day 8 失败处理 → Day 9 评测 → Day 10 Demo/README")
 
 st.info(
-    "当前已完成 diff 解析、规则/上下文、静态扫描、LLM 评审，以及静态+LLM 合并去重；LLM 只在你点击按钮时调用。"
+    "当前已完成 diff 解析、规则/上下文、静态扫描、LLM 评审、合并去重和人工确认草稿；LLM 只在你点击按钮时调用。"
 )
 
 labels = [core.fixture_label(item) for item in manifest]
@@ -227,6 +230,7 @@ else:
         "规则：同文件同行的静态与 LLM 意见合并为 static+llm；同规则重复静态项合并；"
         "按严重级别 high→medium→low 排序；最多保留 10 条。"
     )
+    merged = []
     if result and not result.get("error"):
         merged = merge_review.merge_reviews(findings, result.get("comments", []))
         st.write(
@@ -259,8 +263,80 @@ else:
     else:
         st.info("先在 Day 5 点击“运行 LLM 评审”；成功后 Day 6 会自动显示合并结果。")
 
+    st.divider()
+    st.header("Day 7：人工确认（HITL）")
+    st.caption(
+        "逐条勾选采纳/忽略，可改级别和建议；修改后重新点击生成。"
+        "只生成草稿，不发布到 GitHub、不自动合并、不自动修改代码。"
+    )
+    if result and not result.get("error"):
+        if merged:
+            for i, c in enumerate(merged):
+                with st.expander(f"{i + 1}. [{c['severity']}] {c['file']}:{c['line']} · {c['source']}"):
+                    st.write(f"**规则**：{c['rule'] or '-'} ｜ **类别**：{c['category']}")
+                    st.write(f"**问题**：{c['message'] or '（LLM 意见）'}")
+                    st.write(f"**证据**：{c['evidence']}")
+                    st.checkbox("采纳这条意见", value=True, key=f"hitl_accept_{item['id']}_{i}")
+                    st.selectbox(
+                        "级别",
+                        ["high", "medium", "low"],
+                        index=["high", "medium", "low"].index(c["severity"]),
+                        key=f"hitl_sev_{item['id']}_{i}",
+                    )
+                    st.text_area(
+                        "建议（可编辑）",
+                        value=c["suggestion"],
+                        height=80,
+                        key=f"hitl_sug_{item['id']}_{i}",
+                    )
+            if st.button("生成评审草稿", key=f"hitl_generate_{item['id']}"):
+                selected = []
+                ignored = 0
+                for i, c in enumerate(merged):
+                    if st.session_state.get(f"hitl_accept_{item['id']}_{i}", True):
+                        selected.append({
+                            **c,
+                            "severity": st.session_state.get(f"hitl_sev_{item['id']}_{i}", c["severity"]),
+                            "suggestion": st.session_state.get(f"hitl_sug_{item['id']}_{i}", c["suggestion"]),
+                        })
+                    else:
+                        ignored += 1
+                st.session_state[f"draft_{item['id']}"] = draft_review.build_draft(
+                    item, selected, summary=result.get("summary", ""), ignored_count=ignored
+                )
+        else:
+            st.info("Day 6 合并结果为空；可生成空草稿。")
+            if st.button("生成评审草稿", key=f"hitl_generate_empty_{item['id']}"):
+                st.session_state[f"draft_{item['id']}"] = draft_review.build_draft(
+                    item, [], summary=result.get("summary", ""), ignored_count=0
+                )
+
+        draft = st.session_state.get(f"draft_{item['id']}")
+        if draft:
+            st.success("草稿已生成：未发布、未合并、未修改代码。")
+            st.markdown(draft["markdown"])
+            col1, col2 = st.columns(2)
+            col1.download_button(
+                "下载 Markdown 草稿",
+                data=draft["markdown"],
+                file_name=f"review_draft_{item['id']}.md",
+                mime="text/markdown",
+                key=f"dl_md_{item['id']}",
+            )
+            col2.download_button(
+                "下载 JSON 草稿",
+                data=json.dumps(draft["json"], ensure_ascii=False, indent=2),
+                file_name=f"review_draft_{item['id']}.json",
+                mime="application/json",
+                key=f"dl_json_{item['id']}",
+            )
+            with st.expander("草稿 JSON"):
+                st.json(draft["json"])
+    else:
+        st.info("先在 Day 5 运行 LLM 评审并生成 Day 6 合并结果；Day 7 才能做人工确认。")
+
 st.divider()
 st.caption(
     "说明：这是个人练习项目；sample_repo 和 fixtures 都是合成数据，不是公司代码。"
-    "LLM 仅在点击按钮时调用；Day 6 合并结果尚未做人工确认（Day 7）。"
+    "LLM 仅在点击按钮时调用；Day 7 只生成草稿，不发布、不自动合并、不自动修改代码。"
 )
