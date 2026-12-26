@@ -5,8 +5,8 @@
 
 ## 当前状态
 
-- 阶段：**Day 7 已完成**：在合并结果上逐条采纳/忽略、调整级别、编辑建议，生成 Markdown/JSON 草稿并可下载；草稿明确标注未发布、未合并、未改代码。
-- 下一步：**Day 8**，失败处理与边界（超时/重试/降级/非法输出）；Day 9 评测；Day 10 Demo/README。
+- 阶段：**Day 8 已完成**：LLM 超时/网络/429/5xx/非法 JSON 自动重试 1 次；400/401/403 不重试；最终失败保留静态结果并让 Day 6/7 降级；Trace 展示尝试次数、耗时、重试记录和护栏。
+- 下一步：**Day 9**，20 条评测 + 基线对比 + 失败案例；Day 10 Demo/README。
 
 ## 环境
 
@@ -26,8 +26,8 @@
 ```text
 pr-review-agent/
   .venv/                    # 本地虚拟环境（不提交）
-  app.py                    # Day 7：解析 + 规则/上下文 + 静态 + LLM + 合并 + HITL 草稿
-  core.py                   # Day 5：环境、diff 解析、BM25、上下文、LLM 调用与校验
+  app.py                    # Day 8：全链路 + 失败处理/Trace + HITL 草稿
+  core.py                   # Day 8：环境、diff 解析、BM25、上下文、LLM 调用/重试/校验
   static_checks.py          # Day 4：Python 规则扫描（Checkstyle/SpotBugs 兜底）
   merge_review.py           # Day 6：静态 + LLM 合并/去重/排序
   draft_review.py           # Day 7：人工确认后的 Markdown/JSON 草稿
@@ -38,6 +38,7 @@ pr-review-agent/
     test_llm_review.py      # LLM JSON 校验 / 行号过滤 / prompt 约束单测
     test_merge_review.py    # 合并/去重/排序/数量上限单测
     test_draft_review.py    # 草稿生成/空草稿/计数单测
+    test_retry.py           # 重试/401 不重试/无 Key 不调用
   rules/
     CODING_RULES.md         # 团队规范（后续 BM25 检索语料）
   sample_repo/              # 干净的 Java 示例仓库（9 个类）
@@ -75,6 +76,7 @@ cd E:\PythonProjects\pr-review-agent
 - Day 5：按钮触发 LLM 评审，展示总览、意见表、校验丢弃数与原始输出；
 - Day 6：静态 + LLM 合并结果、来源（static / llm / static+llm）、排序与合并 JSON；
 - Day 7：人工确认（采纳/忽略、级别、建议编辑），草稿预览与 Markdown/JSON 下载；
+- Day 8：LLM 尝试次数/耗时/重试记录、失败降级与护栏 Trace；
 - 预期问题（开发阶段可展开）。
 
 也可以单独跑环境自检和解析单测：

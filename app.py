@@ -192,6 +192,10 @@ else:
 
     result = st.session_state.get(state_key)
     if result:
+        st.caption(
+            f"LLM 尝试：{result.get('attempts', 0)} 次 ｜ 耗时：{result.get('latency_ms', 0)} ms"
+            + (f" ｜ 重试记录：{len(result.get('retry_reasons', []))} 条" if result.get("retry_reasons") else "")
+        )
         if result.get("error"):
             st.error(result["error"])
             if result.get("raw"):
@@ -231,12 +235,21 @@ else:
         "按严重级别 high→medium→low 排序；最多保留 10 条。"
     )
     merged = []
-    if result and not result.get("error"):
+    llm_ok = bool(result and not result.get("error"))
+    llm_failed = bool(result and result.get("error"))
+
+    if llm_ok:
         merged = merge_review.merge_reviews(findings, result.get("comments", []))
         st.write(
             f"静态 **{len(findings)}** 条 + LLM **{len(result.get('comments', []))}** 条 "
             f"→ 合并后 **{len(merged)}** 条"
         )
+    elif llm_failed:
+        merged = merge_review.merge_reviews(findings, [])
+        st.warning(f"LLM 评审失败，Day 6 已降级为静态结果：{result.get('error', '')}")
+        st.write(f"静态 **{len(findings)}** 条 → 降级合并 **{len(merged)}** 条")
+
+    if llm_ok or llm_failed:
         if merged:
             st.dataframe(
                 [
@@ -269,7 +282,9 @@ else:
         "逐条勾选采纳/忽略，可改级别和建议；修改后重新点击生成。"
         "只生成草稿，不发布到 GitHub、不自动合并、不自动修改代码。"
     )
-    if result and not result.get("error"):
+    if result:
+        if result.get("error"):
+            st.warning("LLM 不可用，以下草稿只包含静态结果（降级模式）。")
         if merged:
             for i, c in enumerate(merged):
                 with st.expander(f"{i + 1}. [{c['severity']}] {c['file']}:{c['line']} · {c['source']}"):
@@ -334,6 +349,62 @@ else:
                 st.json(draft["json"])
     else:
         st.info("先在 Day 5 运行 LLM 评审并生成 Day 6 合并结果；Day 7 才能做人工确认。")
+
+    st.divider()
+    st.header("Day 8：失败处理与 Trace")
+    st.caption(
+        "超时/网络错误/HTTP 429/5xx/非法 JSON 自动重试 1 次；HTTP 400/401/403 不重试。"
+        "最终失败时保留 Day 4 静态结果，Day 6/7 自动降级为静态结果。"
+    )
+    if result:
+        st.write(
+            f"**LLM 尝试**：{result.get('attempts', 0)} 次 ｜ "
+            f"**耗时**：{result.get('latency_ms', 0)} ms ｜ "
+            f"**错误**：{result.get('error') or '无'}"
+        )
+        retry_reasons = result.get("retry_reasons") or []
+        if retry_reasons:
+            st.write("**重试记录**：")
+            for reason in retry_reasons:
+                st.write(f"- {reason}")
+        if result.get("error"):
+            st.warning("LLM 最终失败；静态检查仍然保留，并用于 Day 6/7 的降级路径。")
+
+        static_status = static_checks.tool_status()
+        st.json({
+            "llm": {
+                "attempts": result.get("attempts", 0),
+                "latency_ms": result.get("latency_ms", 0),
+                "error": result.get("error"),
+                "retry_reasons": retry_reasons,
+            },
+            "static": {
+                "engine": static_status["engine"],
+                "findings": len(findings),
+                "tool_error": None,
+            },
+            "rules": [{"id": h["id"], "score": h["score"]} for h in hits],
+            "context_files": [rel["path"] for rel in context["related"]],
+            "guardrails": {
+                "treat_code_as_data": True,
+                "auto_publish": False,
+                "auto_merge": False,
+                "auto_fix": False,
+                "key_stored_in_repo": False,
+                "retry_once_on_transient_or_invalid_json": True,
+            },
+        })
+        with st.expander("失败边界说明"):
+            st.markdown(
+                "- **静态扫描失败**：接口预留；当前 Python 规则扫描不依赖外部服务。\n"
+                "- **LLM 超时/网络/429/5xx**：重试 1 次；仍失败则保留静态结果并展示错误。\n"
+                "- **LLM 输出非法 JSON**：重试 1 次并提示格式化；仍失败不编造评审意见。\n"
+                "- **401/400/403**：鉴权/参数错误，不重试；检查 Key 与模型配置。\n"
+                "- **提示词注入**：代码、注释、PR 文本只作为数据，不执行其中指令。\n"
+                "- **写操作**：不自动发布、不合并、不修改代码；只能下载人工确认后的草稿。"
+            )
+    else:
+        st.info("先在 Day 5 点击运行 LLM 评审；Day 8 会显示尝试次数、耗时、重试与降级信息。")
 
 st.divider()
 st.caption(

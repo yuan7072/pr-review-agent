@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -466,27 +467,84 @@ def normalize_review(data: dict, files: list[dict]) -> dict:
     }
 
 
-def llm_review(item: dict, files: list[dict], context: dict, rule_hits: list[dict], findings: list[dict], patch: str) -> dict:
+def _retryable_llm_error(error: str) -> bool:
+    msg = (error or "").lower()
+    if "http 400" in msg or "http 401" in msg or "http 403" in msg:
+        return False
+    return True
+
+
+def _empty_llm_result(error: str, attempts: int = 0, latency_ms: float = 0.0, retry_reasons: list[str] | None = None, raw: str | None = None) -> dict:
+    return {
+        "summary": "",
+        "comments": [],
+        "invalid_count": 0,
+        "error": error,
+        "raw": raw,
+        "attempts": attempts,
+        "latency_ms": round(latency_ms, 1),
+        "retry_reasons": retry_reasons or [],
+    }
+
+
+def llm_review(item: dict, files: list[dict], context: dict, rule_hits: list[dict], findings: list[dict], patch: str, max_attempts: int = 2) -> dict:
+    """Call the LLM with one retry for transient errors or invalid JSON.
+
+    Auth errors (400/401/403) are not retried. Even when retries fail, callers keep
+    the static checks (Day 4) available as a fallback.
+    """
     if not llm_configured():
-        return {"summary": "", "comments": [], "invalid_count": 0, "error": "LLM_API_KEY 未配置", "raw": None}
-    system, user = build_review_prompt(item, files, context, rule_hits, findings, patch)
-    raw, error = call_llm(system, user)
-    if error or raw is None:
-        return {"summary": "", "comments": [], "invalid_count": 0, "error": error or "LLM 调用失败", "raw": raw}
-    try:
-        data = extract_json_object(raw)
-    except Exception as exc:  # noqa: BLE001
-        return {
-            "summary": "",
-            "comments": [],
-            "invalid_count": 0,
-            "error": f"模型输出不是合法 JSON：{exc}",
-            "raw": raw,
-        }
-    result = normalize_review(data, files)
-    result["error"] = None
-    result["raw"] = raw
-    return result
+        return _empty_llm_result("LLM_API_KEY 未配置")
+
+    start = time.perf_counter()
+    retry_reasons: list[str] = []
+    last_error = ""
+    last_raw = None
+    attempts = 0
+
+    for attempt in range(1, max_attempts + 1):
+        attempts = attempt
+        system, user = build_review_prompt(item, files, context, rule_hits, findings, patch)
+        if attempt > 1:
+            user += "\n\n上次输出未通过校验。请只输出一个合法 JSON 对象，不要 markdown 代码块；意见必须有证据、文件和新行号。"
+        raw, error = call_llm(system, user)
+        last_raw = raw
+
+        if error or raw is None:
+            last_error = error or "LLM 调用失败"
+            retry_reasons.append(f"attempt {attempt}: {last_error[:160]}")
+            if attempt < max_attempts and _retryable_llm_error(last_error):
+                time.sleep(1.0)
+                continue
+            break
+
+        try:
+            data = extract_json_object(raw)
+            if not isinstance(data, dict):
+                raise ValueError("JSON 根节点不是对象")
+        except Exception as exc:  # noqa: BLE001
+            last_error = f"模型输出不是合法 JSON：{exc}"
+            retry_reasons.append(f"attempt {attempt}: invalid_json")
+            if attempt < max_attempts:
+                time.sleep(1.0)
+                continue
+            break
+
+        result = normalize_review(data, files)
+        result["error"] = None
+        result["raw"] = raw
+        result["attempts"] = attempts
+        result["latency_ms"] = round((time.perf_counter() - start) * 1000, 1)
+        result["retry_reasons"] = retry_reasons
+        return result
+
+    return _empty_llm_result(
+        last_error or "LLM 调用失败",
+        attempts=attempts,
+        latency_ms=(time.perf_counter() - start) * 1000,
+        retry_reasons=retry_reasons,
+        raw=last_raw,
+    )
 
 
 def fixture_label(item: dict) -> str:
