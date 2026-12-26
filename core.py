@@ -29,7 +29,9 @@ def load_env_file() -> None:
         key, value = line.split("=", 1)
         key = key.strip()
         if key:
-            os.environ.setdefault(key, value.strip().strip('"').strip("'"))
+            # .env is the source of truth for the local project; overwrite cached values
+            # so fixing a key does not require restarting Streamlit.
+            os.environ[key] = value.strip().strip('"').strip("'")
 
 
 def llm_configured() -> bool:
