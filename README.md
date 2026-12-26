@@ -16,7 +16,10 @@
 - JDK 11（`D:\Java\JDK`）和 JDK 17（`D:\Java17\JDK`）都可用
 - Maven 3.9.6：`D:\Maven\apache-maven-3.9.6-bin\apache-maven-3.9.6\bin\mvn.cmd`（未加入 PATH，工具用绝对路径）
 - Checkstyle / SpotBugs：当前未安装；Day 4 先用 Python 规则扫描兜底，接口保留，后续可经 Maven 接入。
-- LLM Key：当前未配置；`.env.example` 已准备，真实 Key 只放 `.env`，不要提交。
+- LLM Key：`.env.example` 已准备，真实 Key 只放 `.env`，不要提交。
+  - **重要**：`.env` 已存在后，不要再执行 `Copy-Item .env.example .env`，否则会把 Key 覆盖成空模板。
+  - 改 Key 只执行 `notepad .env`；保存后用 `tools/check_env.py` 检查是否显示 `LLM_API_KEY: set (len=...)`。
+  - 当前 `.env` 的 DeepSeek Key 曾返回 401（无效）；需要换有效 Key。
 
 ## 目录
 

@@ -28,10 +28,11 @@ def load_env_file() -> None:
             continue
         key, value = line.split("=", 1)
         key = key.strip()
-        if key:
-            # .env is the source of truth for the local project; overwrite cached values
-            # so fixing a key does not require restarting Streamlit.
-            os.environ[key] = value.strip().strip('"').strip("'")
+        value = value.strip().strip('"').strip("'")
+        if key and value:
+            # Non-empty .env values override cached values, so fixing a key does not
+            # require restarting Streamlit. Never let an empty .env wipe an env var.
+            os.environ[key] = value
 
 
 def llm_configured() -> bool:

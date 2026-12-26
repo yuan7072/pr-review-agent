@@ -9,6 +9,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import core  # noqa: E402
 
 
 def which(name: str) -> str:
@@ -72,9 +75,13 @@ def main() -> None:
         if java17:
             env["JAVA_HOME"] = str(Path(java17).parent.parent)
         print("maven version:", version([mvn, "-version"], env=env))
-    print("== LLM env (bool only) ==")
-    for name in ["LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL", "OPENAI_API_KEY"]:
-        print(f"{name}: {'set' if os.getenv(name) else 'not set'}")
+    print("== LLM env (values hidden) ==")
+    core.load_env_file()
+    key = os.getenv("LLM_API_KEY", "").strip()
+    print("LLM_API_KEY:", f"set (len={len(key)})" if key else "not set")
+    print("LLM_BASE_URL:", os.getenv("LLM_BASE_URL", "not set"))
+    print("LLM_MODEL:", os.getenv("LLM_MODEL", "not set"))
+    print("OPENAI_API_KEY:", "set" if os.getenv("OPENAI_API_KEY") else "not set")
     print("== Project ==")
     print("root:", ROOT)
     print("rules:", (ROOT / "rules" / "CODING_RULES.md").exists())
