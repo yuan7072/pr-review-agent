@@ -1,0 +1,12 @@
+diff --git a/src/main/java/com/example/review/OrderService.java b/src/main/java/com/example/review/OrderService.java
+index 032ccb8..2c91587 100644
+--- a/src/main/java/com/example/review/OrderService.java
++++ b/src/main/java/com/example/review/OrderService.java
+@@ -10,6 +10,7 @@ public class OrderService {
+     }
+ 
+     public Order cancelOrder(String orderId) {
++        java.util.Objects.requireNonNull(orderId, "orderId");
+         Order order = repository.findById(orderId);
+         if (order == null) {
+             return null;

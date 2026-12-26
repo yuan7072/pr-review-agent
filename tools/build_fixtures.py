@@ -402,7 +402,103 @@ cases = [
         "new": """    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE;""",
         "expected": "无明确问题",
     },
+    {
+        "id": "clean_06_require_order_id",
+        "kind": "clean",
+        "title": "cancelOrder 校验 orderId",
+        "file": "OrderService.java",
+        "old": """    public Order cancelOrder(String orderId) {
+        Order order = repository.findById(orderId);""",
+        "new": """    public Order cancelOrder(String orderId) {
+        java.util.Objects.requireNonNull(orderId, "orderId");
+        Order order = repository.findById(orderId);""",
+        "expected": "无明确问题",
+    },
+    {
+        "id": "clean_07_sql_constant",
+        "kind": "clean",
+        "title": "提取 SQL 常量",
+        "file": "JdbcOrderRepository.java",
+        "old": """public class JdbcOrderRepository {
+    public String buildUserOrdersSql(String userId) {
+        return "select id, user_id, amount, status from orders where user_id = ?";
+    }
+}""",
+        "new": """public class JdbcOrderRepository {
+    private static final String USER_ORDERS_SQL =
+            "select id, user_id, amount, status from orders where user_id = ?";
+
+    public String buildUserOrdersSql(String userId) {
+        return USER_ORDERS_SQL;
+    }
+}""",
+        "expected": "无明确问题",
+    },
+    {
+        "id": "clean_08_notify_null_guard",
+        "kind": "clean",
+        "title": "notifyUser 判空",
+        "file": "UserService.java",
+        "old": """    public void notifyUser(String phone) {
+        System.out.println("notify " + mask(phone));
+    }""",
+        "new": """    public void notifyUser(String phone) {
+        if (phone == null) {
+            return;
+        }
+        System.out.println("notify " + mask(phone));
+    }""",
+        "expected": "无明确问题",
+    },
+    {
+        "id": "clean_09_order_require_fields",
+        "kind": "clean",
+        "title": "Order 构造器校验字段",
+        "file": "Order.java",
+        "old": """    public Order(String id, String userId, BigDecimal amount, String contactPhone) {
+        this.id = id;
+        this.userId = userId;
+        this.amount = amount;
+        this.contactPhone = contactPhone;
+    }""",
+        "new": """    public Order(String id, String userId, BigDecimal amount, String contactPhone) {
+        this.id = java.util.Objects.requireNonNull(id, "id");
+        this.userId = java.util.Objects.requireNonNull(userId, "userId");
+        this.amount = java.util.Objects.requireNonNull(amount, "amount");
+        this.contactPhone = contactPhone;
+    }""",
+        "expected": "无明确问题",
+    },
+    {
+        "id": "clean_10_date_null_guard",
+        "kind": "clean",
+        "title": "日期格式化前判空",
+        "file": "DateUtils.java",
+        "old": """    public static String format(LocalDate date) {
+        return FORMATTER.format(date);
+    }""",
+        "new": """    public static String format(LocalDate date) {
+        if (date == null) {
+            return "";
+        }
+        return FORMATTER.format(date);
+    }""",
+        "expected": "无明确问题",
+    },
 ]
+
+RULE_BY_ID = {
+    "bug_01_null_cancel": "R01",
+    "bug_02_n_plus_one": "R07",
+    "bug_03_swallow_exception": "R02",
+    "bug_04_hardcoded_key": "R05",
+    "bug_05_resource_leak": "R03",
+    "bug_06_log_pii": "R06",
+    "bug_07_sql_injection": "R04",
+    "bug_08_boundary": "R08",
+    "bug_09_thread_unsafe_formatter": "R09",
+    "bug_10_null_status": "R10",
+}
 
 
 def run(cmd: list[str], cwd: Path = REPO) -> str:
@@ -443,6 +539,7 @@ def main() -> None:
             "title": case["title"],
             "file": case["file"],
             "expected": case["expected"],
+            "expected_rule": RULE_BY_ID.get(case["id"]),
         })
         run(["git", "checkout", "--", "."])
 
@@ -451,7 +548,7 @@ def main() -> None:
     )
     # Keep the fixture repo as plain files under the main project repo.
     shutil.rmtree(REPO / ".git", ignore_errors=True)
-    print(f"created 15 fixtures under {FIXTURES}")
+    print(f"created {len(cases)} fixtures under {FIXTURES}")
 
 
 if __name__ == "__main__":

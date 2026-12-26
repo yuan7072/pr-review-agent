@@ -24,6 +24,11 @@ CLEAN_IDS = [
     "clean_03_refund_guard",
     "clean_04_nio_reader",
     "clean_05_iso_formatter",
+    "clean_06_require_order_id",
+    "clean_07_sql_constant",
+    "clean_08_notify_null_guard",
+    "clean_09_order_require_fields",
+    "clean_10_date_null_guard",
 ]
 
 

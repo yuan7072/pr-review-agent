@@ -1,0 +1,13 @@
+diff --git a/src/main/java/com/example/review/UserService.java b/src/main/java/com/example/review/UserService.java
+index f1f9bbb..6a91ac4 100644
+--- a/src/main/java/com/example/review/UserService.java
++++ b/src/main/java/com/example/review/UserService.java
+@@ -14,6 +14,9 @@ public class UserService {
+     }
+ 
+     public void notifyUser(String phone) {
++        if (phone == null) {
++            return;
++        }
+         System.out.println("notify " + mask(phone));
+     }

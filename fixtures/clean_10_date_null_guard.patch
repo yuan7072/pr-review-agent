@@ -1,0 +1,14 @@
+diff --git a/src/main/java/com/example/review/DateUtils.java b/src/main/java/com/example/review/DateUtils.java
+index 1fa84b1..6f88901 100644
+--- a/src/main/java/com/example/review/DateUtils.java
++++ b/src/main/java/com/example/review/DateUtils.java
+@@ -7,6 +7,9 @@ public class DateUtils {
+     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+ 
+     public static String format(LocalDate date) {
++        if (date == null) {
++            return "";
++        }
+         return FORMATTER.format(date);
+     }
+ }

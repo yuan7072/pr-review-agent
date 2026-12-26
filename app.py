@@ -13,7 +13,7 @@ import static_checks
 st.set_page_config(page_title="Java PR Review Agent", page_icon="🔎", layout="wide")
 
 st.title("Java PR Review Agent")
-st.caption("Day 7：在合并结果上做人工确认（HITL），只生成草稿，不自动发布或改代码。")
+st.caption("Day 9：20 条样例评测（基线 vs 工作流）+ 失败案例；只读结果，不自动重跑评测。")
 
 manifest = core.load_manifest()
 
@@ -24,11 +24,11 @@ with st.sidebar:
         st.write(f"**{key}**：{value}")
     st.divider()
     st.header("当前阶段")
-    st.write("Day 7：人工确认（HITL）")
-    st.write("接下来：Day 8 失败处理 → Day 9 评测 → Day 10 Demo/README")
+    st.write("Day 9：评测结果")
+    st.write("接下来：Day 10 Demo、README、模拟面试")
 
 st.info(
-    "当前已完成 diff 解析、规则/上下文、静态扫描、LLM 评审、合并去重和人工确认草稿；LLM 只在你点击按钮时调用。"
+    "当前已完成 Day 0–9：diff 解析、规则/上下文、静态扫描、LLM 评审、合并去重、人工确认草稿、失败处理与 20 条评测。"
 )
 
 labels = [core.fixture_label(item) for item in manifest]
@@ -405,6 +405,51 @@ else:
             )
     else:
         st.info("先在 Day 5 点击运行 LLM 评审；Day 8 会显示尝试次数、耗时、重试与降级信息。")
+
+    st.divider()
+    st.header("Day 9：评测（20 条 + 基线对比）")
+    results_path = core.ROOT / "eval" / "results.json"
+    if results_path.exists():
+        results = json.loads(results_path.read_text(encoding="utf-8"))
+        summary = results.get("summary", {})
+        st.caption(
+            "真实运行结果；关键词命中是粗评估，不等同于人工准确率。"
+            "工作流包含静态结果，规则命中不能直接和纯 LLM 的准确率等价。"
+        )
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("工作流 bug 规则命中", summary.get("workflow_bug_rule_hit", "-"))
+        c2.metric("工作流 clean 无意见", summary.get("workflow_clean_no_comment", "-"))
+        c3.metric("基线 bug 关键词命中", summary.get("baseline_bug_keyword_hit", "-"))
+        c4.metric("基线 clean 无意见", summary.get("baseline_clean_no_comment", "-"))
+        st.write(
+            f"平均 LLM 耗时：工作流 **{summary.get('avg_workflow_latency_ms')} ms** ｜ "
+            f"基线 **{summary.get('avg_baseline_latency_ms')} ms** ｜ "
+            f"错误数：工作流 {summary.get('workflow_errors')} / 基线 {summary.get('baseline_errors')}"
+        )
+        st.dataframe(
+            [
+                {
+                    "样例": r["id"],
+                    "类型": r["kind"],
+                    "期望规则": r["expected_rule"] or "-",
+                    "工作流规则命中": r["workflow_rule_hit"],
+                    "工作流合并数": r["workflow_merged_count"],
+                    "工作流LLM关键词": r["workflow_llm_keyword_hit"],
+                    "基线关键词": r["baseline_keyword_hit"],
+                    "基线意见数": r["baseline_comment_count"],
+                }
+                for r in results.get("rows", [])
+            ],
+            use_container_width=True,
+            hide_index=True,
+        )
+        failure_path = core.ROOT / "eval" / "failure_cases.md"
+        if failure_path.exists():
+            with st.expander("真实失败 / 限制案例"):
+                st.markdown(failure_path.read_text(encoding="utf-8"))
+        st.caption("完整结果：eval/results.md、eval/results.json、eval/failure_cases.md")
+    else:
+        st.info("还没有评测结果；在 PowerShell 运行：.venv\\Scripts\\python.exe eval\\run_eval.py")
 
 st.divider()
 st.caption(

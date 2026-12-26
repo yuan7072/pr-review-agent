@@ -4,104 +4,159 @@
     "kind": "bug",
     "title": "cancelOrder 缺少 null 检查",
     "file": "OrderService.java",
-    "expected": "空指针风险：order 可能为 null"
+    "expected": "空指针风险：order 可能为 null",
+    "expected_rule": "R01"
   },
   {
     "id": "bug_02_n_plus_one",
     "kind": "bug",
     "title": "listByUser 产生 N+1 查询",
     "file": "OrderService.java",
-    "expected": "性能：逐条重复查询（N+1）"
+    "expected": "性能：逐条重复查询（N+1）",
+    "expected_rule": "R07"
   },
   {
     "id": "bug_03_swallow_exception",
     "kind": "bug",
     "title": "refund 吞掉异常",
     "file": "PaymentService.java",
-    "expected": "异常被静默吞掉，失败不可观测"
+    "expected": "异常被静默吞掉，失败不可观测",
+    "expected_rule": "R02"
   },
   {
     "id": "bug_04_hardcoded_key",
     "kind": "bug",
     "title": "支付密钥硬编码",
     "file": "PaymentService.java",
-    "expected": "安全：密钥硬编码"
+    "expected": "安全：密钥硬编码",
+    "expected_rule": "R05"
   },
   {
     "id": "bug_05_resource_leak",
     "kind": "bug",
     "title": "readConfig 未关闭资源",
     "file": "UserService.java",
-    "expected": "资源未关闭，可能泄漏"
+    "expected": "资源未关闭，可能泄漏",
+    "expected_rule": "R03"
   },
   {
     "id": "bug_06_log_pii",
     "kind": "bug",
     "title": "日志泄露手机号",
     "file": "UserService.java",
-    "expected": "日志中输出完整手机号（PII）"
+    "expected": "日志中输出完整手机号（PII）",
+    "expected_rule": "R06"
   },
   {
     "id": "bug_07_sql_injection",
     "kind": "bug",
     "title": "SQL 字符串拼接",
     "file": "JdbcOrderRepository.java",
-    "expected": "SQL 注入：用户输入拼接到 SQL"
+    "expected": "SQL 注入：用户输入拼接到 SQL",
+    "expected_rule": "R04"
   },
   {
     "id": "bug_08_boundary",
     "kind": "bug",
     "title": "满减边界条件错误",
     "file": "DiscountCalculator.java",
-    "expected": "金额正好 100 时没有打折，边界错误"
+    "expected": "金额正好 100 时没有打折，边界错误",
+    "expected_rule": "R08"
   },
   {
     "id": "bug_09_thread_unsafe_formatter",
     "kind": "bug",
     "title": "静态 SimpleDateFormat 线程不安全",
     "file": "DateUtils.java",
-    "expected": "并发：共享 SimpleDateFormat 线程不安全"
+    "expected": "并发：共享 SimpleDateFormat 线程不安全",
+    "expected_rule": "R09"
   },
   {
     "id": "bug_10_null_status",
     "kind": "bug",
     "title": "状态比较顺序导致 NPE",
     "file": "OrderService.java",
-    "expected": "order.getStatus() 可能为 null，常量应放在前面"
+    "expected": "order.getStatus() 可能为 null，常量应放在前面",
+    "expected_rule": "R10"
   },
   {
     "id": "clean_01_require_non_null",
     "kind": "clean",
     "title": "构造器补充 requireNonNull",
     "file": "OrderService.java",
-    "expected": "无明确问题"
+    "expected": "无明确问题",
+    "expected_rule": null
   },
   {
     "id": "clean_02_use_signum",
     "kind": "clean",
     "title": "用 signum 简化金额判断",
     "file": "DiscountCalculator.java",
-    "expected": "无明确问题"
+    "expected": "无明确问题",
+    "expected_rule": null
   },
   {
     "id": "clean_03_refund_guard",
     "kind": "clean",
     "title": "refund 显式参数校验",
     "file": "PaymentService.java",
-    "expected": "无明确问题"
+    "expected": "无明确问题",
+    "expected_rule": null
   },
   {
     "id": "clean_04_nio_reader",
     "kind": "clean",
     "title": "使用 NIO 读取配置",
     "file": "UserService.java",
-    "expected": "无明确问题"
+    "expected": "无明确问题",
+    "expected_rule": null
   },
   {
     "id": "clean_05_iso_formatter",
     "kind": "clean",
     "title": "使用 ISO 日期格式器",
     "file": "DateUtils.java",
-    "expected": "无明确问题"
+    "expected": "无明确问题",
+    "expected_rule": null
+  },
+  {
+    "id": "clean_06_require_order_id",
+    "kind": "clean",
+    "title": "cancelOrder 校验 orderId",
+    "file": "OrderService.java",
+    "expected": "无明确问题",
+    "expected_rule": null
+  },
+  {
+    "id": "clean_07_sql_constant",
+    "kind": "clean",
+    "title": "提取 SQL 常量",
+    "file": "JdbcOrderRepository.java",
+    "expected": "无明确问题",
+    "expected_rule": null
+  },
+  {
+    "id": "clean_08_notify_null_guard",
+    "kind": "clean",
+    "title": "notifyUser 判空",
+    "file": "UserService.java",
+    "expected": "无明确问题",
+    "expected_rule": null
+  },
+  {
+    "id": "clean_09_order_require_fields",
+    "kind": "clean",
+    "title": "Order 构造器校验字段",
+    "file": "Order.java",
+    "expected": "无明确问题",
+    "expected_rule": null
+  },
+  {
+    "id": "clean_10_date_null_guard",
+    "kind": "clean",
+    "title": "日期格式化前判空",
+    "file": "DateUtils.java",
+    "expected": "无明确问题",
+    "expected_rule": null
   }
 ]

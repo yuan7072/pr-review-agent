@@ -1,0 +1,16 @@
+diff --git a/src/main/java/com/example/review/JdbcOrderRepository.java b/src/main/java/com/example/review/JdbcOrderRepository.java
+index f857e07..bd06202 100644
+--- a/src/main/java/com/example/review/JdbcOrderRepository.java
++++ b/src/main/java/com/example/review/JdbcOrderRepository.java
+@@ -1,7 +1,10 @@
+ package com.example.review;
+ 
+ public class JdbcOrderRepository {
++    private static final String USER_ORDERS_SQL =
++            "select id, user_id, amount, status from orders where user_id = ?";
++
+     public String buildUserOrdersSql(String userId) {
+-        return "select id, user_id, amount, status from orders where user_id = ?";
++        return USER_ORDERS_SQL;
+     }
+ }

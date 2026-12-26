@@ -1,0 +1,16 @@
+diff --git a/src/main/java/com/example/review/Order.java b/src/main/java/com/example/review/Order.java
+index 9fb03fe..3626567 100644
+--- a/src/main/java/com/example/review/Order.java
++++ b/src/main/java/com/example/review/Order.java
+@@ -10,9 +10,9 @@ public class Order {
+     private OrderStatus status = OrderStatus.CREATED;
+ 
+     public Order(String id, String userId, BigDecimal amount, String contactPhone) {
+-        this.id = id;
+-        this.userId = userId;
+-        this.amount = amount;
++        this.id = java.util.Objects.requireNonNull(id, "id");
++        this.userId = java.util.Objects.requireNonNull(userId, "userId");
++        this.amount = java.util.Objects.requireNonNull(amount, "amount");
+         this.contactPhone = contactPhone;
+     }
