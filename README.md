@@ -5,8 +5,8 @@
 
 ## 当前状态
 
-- 阶段：**Day 4 已完成**：页面能解析 diff、检索规则/上下文，并用 Python 规则扫描输出静态问题（10 个 bug 样例命中对应规则，5 个 clean 样例无命中）。
-- 下一步：**Day 5**，接 LLM 评审；Day 6 合并/去重/排序。Checkstyle/SpotBugs 后续经 Maven 接入，当前用 Python 规则兜底。
+- 阶段：**Day 5 代码已完成**：在静态检查之后接入 LLM 评审（按钮触发；JSON 校验；文件/行号/证据校验；不自动合并）。真实调用需要有效的 LLM Key。
+- 下一步：**Day 6**，合并静态 + LLM 意见、去重/排序；当前 `.env` 的 DeepSeek Key 返回 401，需要更换有效 Key 后才能验证 LLM 输出。
 
 ## 环境
 
@@ -23,13 +23,14 @@
 ```text
 pr-review-agent/
   .venv/                    # 本地虚拟环境（不提交）
-  app.py                    # Day 4：diff 解析 + 规则/上下文 + 静态扫描
-  core.py                   # Day 4：环境、diff 解析、BM25、上下文、规则检索
+  app.py                    # Day 5：diff 解析 + 规则/上下文 + 静态 + LLM 评审
+  core.py                   # Day 5：环境、diff 解析、BM25、上下文、LLM 调用与校验
   static_checks.py          # Day 4：Python 规则扫描（Checkstyle/SpotBugs 兜底）
   tests/
     test_diff_parser.py     # diff 解析单测
     test_retrieval.py       # BM25 规则命中 + 上下文单测
     test_static_checks.py   # 静态扫描命中/误报单测
+    test_llm_review.py      # LLM JSON 校验 / 行号过滤 / prompt 约束单测
   rules/
     CODING_RULES.md         # 团队规范（后续 BM25 检索语料）
   sample_repo/              # 干净的 Java 示例仓库（9 个类）
@@ -64,6 +65,7 @@ cd E:\PythonProjects\pr-review-agent
 - 每个文件的 3 个 tab：新增行（带新行号）、Hunk 详情、原始 diff；
 - Day 3：检索查询、规则命中、上下文文件、Trace；
 - Day 4：静态检查结果（规则、行号、级别、消息、证据、来源）与工具状态；
+- Day 5：按钮触发 LLM 评审，展示总览、意见表、校验丢弃数与原始输出；
 - 预期问题（开发阶段可展开）。
 
 也可以单独跑环境自检和解析单测：

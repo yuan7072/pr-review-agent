@@ -9,7 +9,7 @@ import static_checks
 st.set_page_config(page_title="Java PR Review Agent", page_icon="🔎", layout="wide")
 
 st.title("Java PR Review Agent")
-st.caption("Day 4：diff 解析 + 上下文读取 + BM25 规则检索 + 静态扫描；Day 5 才接 LLM 评审。")
+st.caption("Day 5：diff 解析 + 上下文/规则 + 静态扫描 + LLM 评审（点击按钮才调用）。")
 
 manifest = core.load_manifest()
 
@@ -20,11 +20,11 @@ with st.sidebar:
         st.write(f"**{key}**：{value}")
     st.divider()
     st.header("当前阶段")
-    st.write("Day 4：静态检查")
-    st.write("接下来：Day 5 LLM 评审 → Day 6 合并/去重/排序")
+    st.write("Day 5：LLM 评审")
+    st.write("接下来：Day 6 合并/去重/排序 → Day 7 HITL → Day 8 失败处理")
 
 st.info(
-    "当前已完成 diff 解析、规则检索、上下文读取和静态规则扫描；还没有调用模型，也不会假装已经完成评审。"
+    "当前已完成 diff 解析、规则检索、上下文读取、静态规则扫描和 LLM 评审；LLM 只在你点击按钮时调用。"
 )
 
 labels = [core.fixture_label(item) for item in manifest]
@@ -174,8 +174,54 @@ else:
             "静态结果只作为证据之一，最终评审意见在 Day 5 由 LLM 结合上下文生成。"
         )
 
+    st.divider()
+    st.header("Day 5：LLM 评审（点击按钮才调用）")
+    runtime = core.llm_runtime()
+    st.caption(f"模型：{runtime['model']} ｜ 只有点击按钮才调用 LLM，按量计费；不会自动修改或合并代码。")
+    if not runtime["configured"]:
+        st.warning("未检测到 LLM_API_KEY；请在 .env 中配置后刷新页面。")
+
+    state_key = f"llm_result_{item['id']}"
+    if st.button("运行 LLM 评审", disabled=not runtime["configured"], key=f"llm_run_{item['id']}"):
+        with st.spinner("正在调用 LLM 生成评审意见……"):
+            st.session_state[state_key] = core.llm_review(item, files, context, hits, findings, patch)
+
+    result = st.session_state.get(state_key)
+    if result:
+        if result.get("error"):
+            st.error(result["error"])
+            if result.get("raw"):
+                with st.expander("LLM 原始输出"):
+                    st.code(result["raw"], language="text")
+        else:
+            st.subheader("总览")
+            st.write(result.get("summary") or "（模型未给出总览）")
+            comments = result.get("comments", [])
+            if comments:
+                st.dataframe(
+                    [
+                        {
+                            "文件": c["file"],
+                            "行号": c["line"],
+                            "级别": c["severity"],
+                            "类别": c["category"],
+                            "证据": c["evidence"],
+                            "建议": c["suggestion"],
+                        }
+                        for c in comments
+                    ],
+                    use_container_width=True,
+                    hide_index=True,
+                )
+            else:
+                st.info("模型没有提出明确问题。")
+            if result.get("invalid_count"):
+                st.warning(f"已丢弃 {result['invalid_count']} 条无效意见（文件/行号越界或缺少证据）。")
+            with st.expander("LLM 原始输出"):
+                st.code(result.get("raw") or "", language="json")
+
 st.divider()
 st.caption(
     "说明：这是个人练习项目；sample_repo 和 fixtures 都是合成数据，不是公司代码。"
-    "当前没有调用任何 LLM。"
+    "LLM 仅在点击按钮时调用；Day 6 再做静态+LLM 合并、去重和排序。"
 )
