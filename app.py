@@ -4,12 +4,13 @@ from __future__ import annotations
 import streamlit as st
 
 import core
+import merge_review
 import static_checks
 
 st.set_page_config(page_title="Java PR Review Agent", page_icon="🔎", layout="wide")
 
 st.title("Java PR Review Agent")
-st.caption("Day 5：diff 解析 + 上下文/规则 + 静态扫描 + LLM 评审（点击按钮才调用）。")
+st.caption("Day 6：静态 + LLM 合并、去重、排序；Day 7 再做人工确认。")
 
 manifest = core.load_manifest()
 
@@ -20,11 +21,11 @@ with st.sidebar:
         st.write(f"**{key}**：{value}")
     st.divider()
     st.header("当前阶段")
-    st.write("Day 5：LLM 评审")
-    st.write("接下来：Day 6 合并/去重/排序 → Day 7 HITL → Day 8 失败处理")
+    st.write("Day 6：合并/去重/排序")
+    st.write("接下来：Day 7 HITL 人工确认 → Day 8 失败处理")
 
 st.info(
-    "当前已完成 diff 解析、规则检索、上下文读取、静态规则扫描和 LLM 评审；LLM 只在你点击按钮时调用。"
+    "当前已完成 diff 解析、规则/上下文、静态扫描、LLM 评审，以及静态+LLM 合并去重；LLM 只在你点击按钮时调用。"
 )
 
 labels = [core.fixture_label(item) for item in manifest]
@@ -220,8 +221,46 @@ else:
             with st.expander("LLM 原始输出"):
                 st.code(result.get("raw") or "", language="json")
 
+    st.divider()
+    st.header("Day 6：合并、去重与排序")
+    st.caption(
+        "规则：同文件同行的静态与 LLM 意见合并为 static+llm；同规则重复静态项合并；"
+        "按严重级别 high→medium→low 排序；最多保留 10 条。"
+    )
+    if result and not result.get("error"):
+        merged = merge_review.merge_reviews(findings, result.get("comments", []))
+        st.write(
+            f"静态 **{len(findings)}** 条 + LLM **{len(result.get('comments', []))}** 条 "
+            f"→ 合并后 **{len(merged)}** 条"
+        )
+        if merged:
+            st.dataframe(
+                [
+                    {
+                        "文件": c["file"],
+                        "行号": c["line"],
+                        "级别": c["severity"],
+                        "类别": c["category"],
+                        "规则": c["rule"] or "-",
+                        "问题": c["message"] or "（LLM 意见）",
+                        "证据": c["evidence"],
+                        "建议": c["suggestion"],
+                        "来源": c["source"],
+                    }
+                    for c in merged
+                ],
+                use_container_width=True,
+                hide_index=True,
+            )
+            with st.expander("合并结果 JSON（开发阶段）"):
+                st.json(merged)
+        else:
+            st.success("静态结果与 LLM 意见合并后为空。")
+    else:
+        st.info("先在 Day 5 点击“运行 LLM 评审”；成功后 Day 6 会自动显示合并结果。")
+
 st.divider()
 st.caption(
     "说明：这是个人练习项目；sample_repo 和 fixtures 都是合成数据，不是公司代码。"
-    "LLM 仅在点击按钮时调用；Day 6 再做静态+LLM 合并、去重和排序。"
+    "LLM 仅在点击按钮时调用；Day 6 合并结果尚未做人工确认（Day 7）。"
 )
