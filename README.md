@@ -8,8 +8,8 @@ GitHub 仓库：<https://github.com/yuan7072/pr-review-agent>
 
 ## 当前状态
 
-- **Day 0–10 已完成**：代码、25 条单元测试、20 条真实评测、失败案例、README、3 分钟 Demo 流程、简历素材和面试追问清单均已收口。
-- **下一步由你完成**：按 [DEMO.md](DEMO.md) 录 3 分钟视频；按 [RESUME.md](RESUME.md) 放简历；按 [INTERVIEW_PREP.md](INTERVIEW_PREP.md) 做 1–2 次模拟面试。项目不再加新功能。
+- **Day 0–10 已完成**：代码、25 条单元测试、20 条真实评测、失败案例、README 和 3 分钟 Demo 流程均已收口。
+- **下一步由你完成**：按 [DEMO.md](DEMO.md) 录 3 分钟视频；求职准备材料不放入公开仓库。
 
 ## 项目亮点
 
@@ -90,8 +90,6 @@ pr-review-agent/
   tools/                    # 样例生成、环境检查
   tests/                    # 25 条单元测试
   DEMO.md                   # 3 分钟 Demo 操作流程
-  RESUME.md                 # 简历项目表述（事实版）
-  INTERVIEW_PREP.md         # 项目追问清单与证据指向
 ```
 
 ## 页面各阶段
@@ -119,4 +117,4 @@ pr-review-agent/
 - 项目为个人项目，**AI 辅助开发**；需求、流程、实现取舍、调试、测试和评测由我负责并验证。
 - 简历中如实写 Python / Streamlit / LLM / BM25 / 静态分析；不要写成 Java 项目。
 - Java 后端能力由 HiMES 实习证明；这个项目用于展示 Dev AI / AI 应用能力。
-- 详细 Demo、简历素材和面试追问见 [DEMO.md](DEMO.md)、[RESUME.md](RESUME.md)、[INTERVIEW_PREP.md](INTERVIEW_PREP.md)。
+- 详细 Demo 见 [DEMO.md](DEMO.md)；求职准备材料不放入公开仓库。
