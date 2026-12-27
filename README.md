@@ -4,6 +4,8 @@
 
 个人项目，用于 2027 届 Dev AI / Coding Agent / AI 应用 / Java 后端 AI 方向简历。
 
+GitHub 仓库：<https://github.com/yuan7072/pr-review-agent>
+
 ## 当前状态
 
 - **Day 0–10 已完成**：代码、25 条单元测试、20 条真实评测、失败案例、README、3 分钟 Demo 流程、简历素材和面试追问清单均已收口。
